@@ -1,0 +1,25 @@
+---
+import BookingFlow from "../components/BookingFlow.jsx";
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href={`${import.meta.env.ASSETS_PREFIX || import.meta.env.BASE_URL || ""}/favicon.svg`}
+    />
+    <title>Book a Stay — FreeStay Hotel</title>
+    <meta
+      name="description"
+      content="Book your stay at FreeStay Hotel. Check availability and reserve your dates."
+    />
+  </head>
+  <body>
+    <BookingFlow client:load />
+  </body>
+</html>
