@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import Calendar from "react-calendar";
 
-const BASE_PATH = "/book";
+const BASE_PATH = "";
 
 // Utility: get all dates between two dates (inclusive)
 function getDatesInRange(start, end) {
