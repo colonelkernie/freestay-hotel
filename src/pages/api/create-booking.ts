@@ -40,7 +40,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     const response = await fetch(
-      `https://api.webflow.com/v2/collections/${collectionId}/items`,
+      `https://api.webflow.com/v2/collections/${collectionId}/items/live`,
       {
         method: "POST",
         headers: {
