@@ -39,6 +39,9 @@ export default function BookingFlow() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // Tracks whether the next calendar click selects the checkout (end) date.
+  // Toggles on each day click: first click = check-in, second = checkout.
+  const [selectingEnd, setSelectingEnd] = useState(false);
 
   // Fetch existing bookings on mount
   useEffect(() => {
@@ -64,13 +67,30 @@ export default function BookingFlow() {
   const isDateBooked = (date) =>
     bookedDates.some((d) => isSameDay(d, date));
 
+  // A stay must be at least one night, so a date is only a valid check-in if
+  // the following day is available to select as the checkout. If the next day
+  // is booked there's no valid checkout, so the date isn't selectable as a
+  // check-in. It can still be a checkout, so this rule is skipped while the
+  // user is selecting the end of the range (preserving checkout-only days).
+  const isNextDayBooked = (date) => {
+    const next = new Date(date);
+    next.setDate(next.getDate() + 1);
+    return isDateBooked(next);
+  };
+
   const tileDisabled = ({ date, view }) => {
     if (view !== "month") return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (date < today) return true;
-    return isDateBooked(date);
+    if (isDateBooked(date)) return true;
+    if (!selectingEnd && isNextDayBooked(date)) return true;
+    return false;
   };
+
+  // Toggle which endpoint the next click selects (check-in vs checkout).
+  // Disabled tiles don't fire this, so the count stays in sync with selection.
+  const handleClickDay = () => setSelectingEnd((prev) => !prev);
 
   const tileClassName = ({ date, view }) => {
     if (view !== "month") return null;
@@ -248,6 +268,7 @@ export default function BookingFlow() {
 
                 <Calendar
                   onChange={handleCalendarChange}
+                  onClickDay={handleClickDay}
                   value={dateRange}
                   selectRange={true}
                   tileDisabled={tileDisabled}
@@ -561,6 +582,7 @@ export default function BookingFlow() {
               onClick={() => {
                 setStep(1);
                 setDateRange([null, null]);
+                setSelectingEnd(false);
                 setForm({ name: "", email: "", phone: "", guests: 1, notes: "" });
                 setError("");
               }}
