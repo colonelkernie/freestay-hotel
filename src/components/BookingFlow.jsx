@@ -42,6 +42,9 @@ export default function BookingFlow() {
   // Tracks whether the next calendar click selects the checkout (end) date.
   // Toggles on each day click: first click = check-in, second = checkout.
   const [selectingEnd, setSelectingEnd] = useState(false);
+  // The check-in date clicked first, used to bound the checkout selection so
+  // the range can't be extended across an already-booked period.
+  const [rangeStart, setRangeStart] = useState(null);
 
   // Fetch existing bookings on mount
   useEffect(() => {
@@ -78,19 +81,50 @@ export default function BookingFlow() {
     return isDateBooked(next);
   };
 
+  // Nearest booked dates immediately before and after a given check-in. A
+  // checkout can't reach past these without the range overlapping a booking.
+  const overlapBounds = (start) => {
+    let lower = null;
+    let upper = null;
+    for (const d of bookedDates) {
+      if (d < start && (!lower || d > lower)) lower = d;
+      if (d > start && (!upper || d < upper)) upper = d;
+    }
+    return { lower, upper };
+  };
+
   const tileDisabled = ({ date, view }) => {
     if (view !== "month") return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (date < today) return true;
     if (isDateBooked(date)) return true;
-    if (!selectingEnd && isNextDayBooked(date)) return true;
+    if (!selectingEnd) {
+      // Selecting the check-in: require a free night immediately after.
+      return isNextDayBooked(date);
+    }
+    // Selecting the checkout: don't let the range cross a booked block on
+    // either side of the chosen check-in.
+    if (rangeStart) {
+      const { lower, upper } = overlapBounds(rangeStart);
+      if (upper && date >= upper) return true;
+      if (lower && date <= lower) return true;
+    }
     return false;
   };
 
-  // Toggle which endpoint the next click selects (check-in vs checkout).
-  // Disabled tiles don't fire this, so the count stays in sync with selection.
-  const handleClickDay = () => setSelectingEnd((prev) => !prev);
+  // Toggle which endpoint the next click selects (check-in vs checkout) and
+  // remember the check-in. Disabled tiles don't fire this, so the toggle
+  // stays in sync with the selection.
+  const handleClickDay = (value) => {
+    if (!selectingEnd) {
+      setRangeStart(value);
+      setSelectingEnd(true);
+    } else {
+      setRangeStart(null);
+      setSelectingEnd(false);
+    }
+  };
 
   const tileClassName = ({ date, view }) => {
     if (view !== "month") return null;
@@ -232,7 +266,7 @@ export default function BookingFlow() {
                   }
                   .react-calendar__tile {
                     padding: 0.6rem 0.25rem;
-                    border-radius: 0.375rem;
+                    border-radius: 0;
                     border: none;
                     background: none;
                     cursor: pointer;
@@ -252,7 +286,7 @@ export default function BookingFlow() {
                   .react-calendar__tile--rangeEnd {
                     background: #111827 !important;
                     color: white !important;
-                    border-radius: 0.375rem;
+                    border-radius: 0;
                   }
                   .react-calendar__tile--range {
                     background: #f3f4f6;
@@ -583,6 +617,7 @@ export default function BookingFlow() {
                 setStep(1);
                 setDateRange([null, null]);
                 setSelectingEnd(false);
+                setRangeStart(null);
                 setForm({ name: "", email: "", phone: "", guests: 1, notes: "" });
                 setError("");
               }}
