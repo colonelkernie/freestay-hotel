@@ -25,6 +25,28 @@ function isSameDay(a, b) {
   );
 }
 
+// A stay runs from 3pm on the check-in date to 11am on the checkout date.
+const CHECK_IN_HOUR = 15;
+const CHECK_OUT_HOUR = 11;
+
+// Returns a copy of `date` with the time set to the given hour (local time).
+function atHour(date, hour) {
+  const d = new Date(date);
+  d.setHours(hour, 0, 0, 0);
+  return d;
+}
+
+// Number of nights = how many midnights the stay crosses. Since check-in is
+// always in the afternoon and checkout in the morning, this is the difference
+// in calendar days between the two dates.
+function countNights(checkIn, checkOut) {
+  const start = new Date(checkIn);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(checkOut);
+  end.setHours(0, 0, 0, 0);
+  return Math.round((end - start) / (1000 * 60 * 60 * 24));
+}
+
 export default function BookingFlow() {
   const [step, setStep] = useState(1);
   const [bookedDates, setBookedDates] = useState([]);
@@ -137,10 +159,20 @@ export default function BookingFlow() {
   };
 
   const [checkIn, checkOut] = dateRange;
-  const nights =
-    checkIn && checkOut
-      ? Math.round((checkOut - checkIn) / (1000 * 60 * 60 * 24))
-      : 0;
+  const nights = checkIn && checkOut ? countNights(checkIn, checkOut) : 0;
+
+  // The earliest selectable check-in: the first day from today that isn't
+  // booked and has a free night after it. Used to default the calendar's
+  // visible month so the user lands on real availability.
+  const firstAvailableDate = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 365; i++) {
+      if (!isDateBooked(d) && !isNextDayBooked(d)) return new Date(d);
+      d.setDate(d.getDate() + 1);
+    }
+    return new Date();
+  })();
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;
@@ -158,8 +190,8 @@ export default function BookingFlow() {
           name: form.name,
           email: form.email,
           phone: form.phone,
-          checkInDate: checkIn.toISOString(),
-          checkOutDate: checkOut.toISOString(),
+          checkInDate: atHour(checkIn, CHECK_IN_HOUR).toISOString(),
+          checkOutDate: atHour(checkOut, CHECK_OUT_HOUR).toISOString(),
           guests: form.guests,
           notes: form.notes,
         }),
@@ -293,8 +325,8 @@ export default function BookingFlow() {
                     border-radius: 0;
                   }
                   .booked-date {
-                    background: #fee2e2 !important;
-                    color: #ef4444 !important;
+                    background: #e5e7eb !important;
+                    color: #9ca3af !important;
                     text-decoration: line-through;
                     cursor: not-allowed !important;
                   }
@@ -308,11 +340,12 @@ export default function BookingFlow() {
                   tileDisabled={tileDisabled}
                   tileClassName={tileClassName}
                   minDate={new Date()}
+                  defaultActiveStartDate={firstAvailableDate}
                 />
 
                 <div className="mt-4 flex gap-4 text-sm">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-sm bg-red-100 border border-red-300 inline-block" />
+                    <span className="w-3 h-3 rounded-sm bg-gray-200 border border-gray-300 inline-block" />
                     Booked
                   </span>
                   <span className="flex items-center gap-1.5">
