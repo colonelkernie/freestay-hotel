@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
 import Calendar from "react-calendar";
 
-const BASE_PATH = "";
+// API routes are served under the app's configured base path (e.g. "/book"
+// in Webflow Cloud). Derive it from Astro's BASE_URL so fetches resolve
+// correctly both locally and when deployed under a mount path. Trailing
+// slash is stripped so we don't build "/book//api/...".
+const BASE_PATH = (import.meta.env.BASE_URL || "").replace(/\/$/, "");
 
 // Utility: get all dates between two dates (inclusive)
 function getDatesInRange(start, end) {
